@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Number Killer | Bug WhatsApp</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        *:focus, *:active, input:focus, select:focus, button:focus, textarea:focus, .toggle-switch:focus {
+            outline: none !important;
+            box-shadow: none !important;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background: #000000;
+            font-family: 'Oxanium', monospace;
+            color: #cc0000;
+            overflow-x: hidden;
+        }
+        /* LOADING SCREEN AWAL */
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000000;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 1.2s ease;
+        }
+        .gif-wrapper img {
+            width: 400px;
+            max-width: 85vw;
+            animation: subtlePulse 1.5s infinite ease;
+        }
+        @keyframes subtlePulse {
+            0% { transform: scale(1); opacity: 0.9; }
+            50% { transform: scale(1.02); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.9; }
+        }
+        .skeleton-container {
+            width: 280px;
+            max-width: 70vw;
+            text-align: center;
+            margin-top: 30px;
+        }
+        .progress-bar-bg {
+            width: 100%;
+            height: 24px;
+            background: #1a0000;
+            border-radius: 30px;
+            overflow: hidden;
+            border: 1px solid #8b0000;
+        }
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: #b30000;
+            border-radius: 30px;
+            transition: width 0.08s linear;
+        }
+        .progress-text {
+            margin-top: 12px;
+            font-family: 'Oxanium', monospace;
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: #b30000;
+        }
+
+        /* OVERLAY PROSES KIRIM BUG */
+        .send-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.98);
+            z-index: 10000;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(5px);
+        }
+        .send-container {
+            background: #0a0000;
+            border: 2px solid #8b0000;
+            border-radius: 28px;
+            padding: 35px 30px;
+            width: 360px;
+            max-width: 85vw;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(139,0,0,0.4);
+        }
+        .send-percent {
+            font-family: 'Oxanium', monospace;
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #cc0000;
+            margin-bottom: 15px;
+        }
+        .send-progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #1a0000;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 20px 0;
+            border: 1px solid #8b0000;
+        }
+        .send-progress-fill {
+            width: 0%;
+            height: 100%;
+            background: #cc0000;
+            border-radius: 10px;
+            transition: width 0.1s linear;
+        }
+        .send-status {
+            font-family: 'Oxanium', monospace;
+            font-size: 0.75rem;
+            color: #aa5555;
+            margin-top: 20px;
+            text-align: left;
+            background: #050000;
+            padding: 12px;
+            border-left: 3px solid #b30000;
+        }
+        .send-status span {
+            display: block;
+            margin: 6px 0;
+        }
+        .send-status .active {
+            color: #ff3333;
+            text-shadow: 0 0 3px #cc0000;
+        }
+        .send-status .done {
+            color: #cc0000;
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+
+        /* POPUP CUSTOM */
+        .custom-popup {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 10001;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(8px);
+        }
+        .popup-content {
+            background: #0a0000;
+            border: 2px solid #b30000;
+            border-radius: 28px;
+            padding: 35px 25px;
+            width: 330px;
+            max-width: 85vw;
+            text-align: center;
+            box-shadow: 0 0 40px rgba(179,0,0,0.5);
+        }
+        .popup-icon {
+            font-size: 4rem;
+            color: #cc0000;
+            margin-bottom: 20px;
+        }
+        .popup-title {
+            font-family: 'Oxanium', monospace;
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: #cc0000;
+            margin-bottom: 15px;
+        }
+        .popup-message {
+            font-family: 'Oxanium', monospace;
+            font-size: 1rem;
+            color: #ff5555;
+            margin-bottom: 20px;
+        }
+        .popup-input {
+            width: 100%;
+            padding: 12px;
+            background: #1a0000;
+            border: 1px solid #8b0000;
+            border-radius: 16px;
+            color: #ff8888;
+            font-family: 'Oxanium', monospace;
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+        }
+        .popup-btn {
+            background: transparent;
+            border: 2px solid #b30000;
+            padding: 10px 25px;
+            font-family: 'Oxanium', monospace;
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: #cc0000;
+            cursor: pointer;
+            border-radius: 40px;
+            transition: 0.2s;
+        }
+        .popup-btn:hover {
+            background: #b30000;
+            color: #000000;
+        }
+
+        /* NAVBAR */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background: rgba(0,0,0,0.95);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid #8b0000;
+            padding: 12px 20px;
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .menu-btn {
+            background: none;
+            border: none;
+            color: #b30000;
+            font-size: 1.8rem;
+            cursor: pointer;
+        }
+        .nav-placeholder { flex: 1; }
+        .nav-icons { display: flex; gap: 18px; }
+        .nav-icons i { font-size: 1.4rem; color: #b30000; cursor: pointer; }
+        
+        #main-content {
+            width: 100%;
+            min-height: 100vh;
+            background: #000000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 1.5s ease;
+            padding-top: 75px;
+            padding-bottom: 50px;
+        }
+        .main-container {
+            max-width: 550px;
+            margin: 0 auto;
+            padding: 20px 16px;
+        }
+        .gif-banner {
+            margin-bottom: 24px;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid #8b0000;
+        }
+        .gif-banner img {
+            width: 100%;
+            display: block;
+        }
+        .bug-panel {
+            background: #0a0000;
+            border-radius: 28px;
+            border: 1px solid #8b0000;
+            padding: 22px 18px;
+            margin-bottom: 20px;
+        }
+        .bug-title {
+            font-family: 'Oxanium', monospace;
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #cc0000;
+            margin-bottom: 12px;
+        }
+        .bug-desc {
+            font-family: 'Oxanium', monospace;
+            color: #aa5555;
+            font-size: 0.85rem;
+            margin-bottom: 24px;
+            border-left: 3px solid #b30000;
+            padding-left: 12px;
+        }
+        .toggle-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 16px 0;
+            padding: 8px 0;
+            border-bottom: 1px solid #2a0000;
+        }
+        .toggle-label {
+            font-family: 'Oxanium', monospace;
+            font-weight: 600;
+            color: #dd5555;
+            font-size: 1rem;
+        }
+        .toggle-switch {
+            width: 52px;
+            height: 26px;
+            background: #1a0000;
+            border-radius: 30px;
+            border: 1px solid #8b0000;
+            cursor: pointer;
+            position: relative;
+            transition: 0.2s;
+        }
+        .toggle-switch.active {
+            background: #b30000;
+            border-color: #ff4444;
+        }
+        .toggle-slider {
+            width: 22px;
+            height: 22px;
+            background: #aa5555;
+            border-radius: 50%;
+            position: absolute;
+            top: 1px;
+            left: 2px;
+            transition: 0.2s;
+        }
+        .toggle-switch.active .toggle-slider {
+            left: 28px;
+            background: white;
+        }
+        .input-group {
+            margin: 20px 0 15px;
+        }
+        .input-group label {
+            font-family: 'Oxanium', monospace;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #dd5555;
+            display: block;
+            margin-bottom: 6px;
+        }
+        .input-group input, .input-group select {
+            font-family: 'Oxanium', monospace;
+            width: 100%;
+            padding: 12px 14px;
+            background: #0a0000;
+            border: 1px solid #4a0000;
+            border-radius: 16px;
+            color: #ff8888;
+            font-size: 0.9rem;
+        }
+        .radio-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 10px;
+        }
+        .radio-group label {
+            font-family: 'Oxanium', monospace;
+            font-weight: 500;
+            color: #cc8888;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+        .radio-group input {
+            width: 18px;
+            height: 18px;
+            accent-color: #b30000;
+            margin: 0;
+        }
+        .submit-bug {
+            width: 100%;
+            font-family: 'Oxanium', monospace;
+            background: linear-gradient(95deg, #4a0000, #990000);
+            border: none;
+            padding: 14px;
+            border-radius: 40px;
+            font-weight: bold;
+            font-size: 1rem;
+            color: #ff8888;
+            cursor: pointer;
+            margin: 20px 0 10px;
+            transition: 0.2s;
+        }
+        .submit-bug:hover {
+            background: linear-gradient(95deg, #990000, #cc0000);
+            color: white;
+        }
+        .bottom-hashtags {
+            font-family: 'Oxanium', monospace;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid #3a0000;
+            font-size: 0.8rem;
+            text-align: center;
+            color: #aa5555;
+            font-weight: 600;
+        }
+        .side-menu {
+            position: fixed;
+            top: 0;
+            left: -280px;
+            width: 280px;
+            height: 100%;
+            background: #0a0000e6;
+            backdrop-filter: blur(16px);
+            z-index: 1100;
+            transition: left 0.3s ease;
+            border-right: 2px solid #8b0000;
+            padding-top: 80px;
+            padding-left: 24px;
+        }
+        .side-menu.open { left: 0; }
+        .side-menu ul { list-style: none; }
+        .side-menu li { margin: 25px 0; }
+        .side-menu a {
+            font-family: 'Oxanium', monospace;
+            color: #cc8888;
+            text-decoration: none;
+            font-size: 1.1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+        }
+        .close-menu {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: none;
+            border: none;
+            color: #ff0000;
+            font-size: 1.6rem;
+            cursor: pointer;
+        }
+        .overlay-blur {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(3px);
+            z-index: 1050;
+            display: none;
+        }
+        .overlay-blur.active { display: block; }
+        @media (max-width: 550px) {
+            .gif-wrapper img { width: 260px; }
+            .bug-title { font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- LOADING SCREEN AWAL -->
+<div id="loading-screen">
+    <div class="gif-wrapper">
+        <img src="https://i.supaimg.com/b1224b0e-1436-4cd1-b440-a556cc6632e8/9052d103-fd19-491a-8852-652d9ffffee4.gif" alt="loading">
+    </div>
+    <div class="skeleton-container">
+        <div class="progress-bar-bg"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-text" id="progressPercent">0%</div>
+    </div>
+</div>
+
+<!-- OVERLAY PROSES KIRIM BUG -->
+<div id="sendOverlay" class="send-overlay">
+    <div class="send-container">
+        <div class="send-percent" id="sendPercent">0%</div>
+        <div class="send-progress-bar">
+            <div class="send-progress-fill" id="sendProgressFill"></div>
+        </div>
+        <div class="send-status" id="sendStatus">
+            <span id="step1">> Send a request bot</span>
+            <span id="step2">> Take a request</span>
+            <span id="step3">> Send a script to logic</span>
+            <span id="step4">> Prepare bot</span>
+            <span id="step5">> Open WhatsApp</span>
+            <span id="step6">> Send bug</span>
+            <span id="step7">> Done</span>
+        </div>
+    </div>
+</div>
+
+<!-- POPUP UNTUK BUG BLOKIR AKUN -->
+<div id="blokirPopup" class="custom-popup">
+    <div class="popup-content">
+        <div class="popup-icon"><i class="fas fa-ban"></i></div>
+        <div class="popup-title">BUG BLOKIR AKUN</div>
+        <div class="popup-message">Masukkan nomor target yang akan diblokir</div>
+        <input type="text" id="blokirNumber" class="popup-input" placeholder="+62xxxxxxxxxx">
+        <button class="popup-btn" id="blokirSubmitBtn">KIRIM BLOKIR</button>
+    </div>
+</div>
+
+<!-- POPUP UNTUK KENON AKUN -->
+<div id="kenonPopup" class="custom-popup">
+    <div class="popup-content">
+        <div class="popup-icon"><i class="fas fa-user-slash"></i></div>
+        <div class="popup-title">KENON AKUN</div>
+        <div class="popup-message">Pilih jenis kenon</div>
+        <select id="kenonType" class="popup-input">
+            <option>KENON SEMENTARA</option>
+            <option>KENON PERMA</option>
+            <option>KENON BADAK</option>
+            <option>BLOKIR AKUN</option>
+        </select>
+        <input type="text" id="kenonTarget" class="popup-input" placeholder="Nomor target +62xxxxxxxxxx">
+        <button class="popup-btn" id="kenonSubmitBtn">EKSEKUSI KENON</button>
+    </div>
+</div>
+
+<!-- POPUP UNTUK SETTING SENDER -->
+<div id="senderPopup" class="custom-popup">
+    <div class="popup-content">
+        <div class="popup-icon"><i class="fas fa-cogs"></i></div>
+        <div class="popup-title">SETTING SENDER</div>
+        <div class="popup-message" id="senderMsg">Masukkan nomor WhatsApp kamu</div>
+        <input type="text" id="senderNumber" class="popup-input" placeholder="+62xxxxxxxxxx">
+        <button class="popup-btn" id="senderNextBtn">KIRIM KE ADMIN</button>
+    </div>
+</div>
+
+<!-- POPUP WAITING ADMIN -->
+<div id="waitingPopup" class="custom-popup">
+    <div class="popup-content">
+        <div class="popup-icon"><i class="fas fa-hourglass-half"></i></div>
+        <div class="popup-title">WAITING ADMIN</div>
+        <div class="popup-message" id="waitingMsg">Menunggu admin accept...</div>
+        <button class="popup-btn" id="waitingRetryBtn" style="display: none;">CEK LAGI</button>
+    </div>
+</div>
+
+<!-- POPUP OTP -->
+<div id="otpPopup" class="custom-popup">
+    <div class="popup-content">
+        <div class="popup-icon"><i class="fas fa-key"></i></div>
+        <div class="popup-title">VERIFIKASI OTP</div>
+        <div class="popup-message">Masukkan kode OTP yang dikirim</div>
+        <input type="text" id="otpCode" class="popup-input" placeholder="Kode OTP 6 digit">
+        <button class="popup-btn" id="otpSubmitBtn">AKTIFKAN BOT</button>
+    </div>
+</div>
+
+<!-- POPUP SUKSES BOT AKTIF -->
+<div id="botActivePopup" class="custom-popup">
+    <div class="popup-content">
+        <div class="popup-icon"><i class="fas fa-check-circle"></i></div>
+        <div class="popup-title">BOT AKTIF!</div>
+        <div class="popup-message">Bot sender sudah siap digunakan</div>
+        <button class="popup-btn" id="botActiveCloseBtn">OKE</button>
+    </div>
+</div>
+
+<!-- POPUP SUKSES BUG -->
+<div id="successPopup" class="custom-popup">
+    <div class="popup-content">
+        <div class="popup-icon"><i class="fas fa-check-circle"></i></div>
+        <div class="popup-title">SUCCESS</div>
+        <div class="popup-message">BUG DONE TO SEND</div>
+        <button class="popup-btn" id="successCloseBtn">OKE</button>
+    </div>
+</div>
+
+<!-- POPUP SUKSES BLOKIR/KENON -->
+<div id="actionSuccessPopup" class="custom-popup">
+    <div class="popup-content">
+        <div class="popup-icon"><i class="fas fa-check-circle"></i></div>
+        <div class="popup-title">SUCCESS</div>
+        <div class="popup-message" id="actionSuccessMsg">BERHASIL DI EKSEKUSI</div>
+        <button class="popup-btn" id="actionSuccessCloseBtn">OKE</button>
+    </div>
+</div>
+
+<div id="main-content">
+    <div class="navbar">
+        <button class="menu-btn" id="menuBtn"><i class="fas fa-bars"></i></button>
+        <div class="nav-placeholder"></div>
+        <div class="nav-icons">
+            <i class="fas fa-bell" id="notifIcon"></i>
+            <i class="fas fa-user-circle" id="profileIcon"></i>
+        </div>
+    </div>
+    <div class="side-menu" id="sideMenu">
+        <button class="close-menu" id="closeMenuBtn"><i class="fas fa-times"></i></button>
+        <ul>
+            <li><a href="#" id="dashboardBtn"><i class="fas fa-skull"></i> Dashboard</a></li>
+            <li><a href="#" id="bugListBtn"><i class="fas fa-bug"></i> Bug List</a></li>
+            <li><a href="#" id="groupBtn"><i class="fas fa-users"></i> Group</a></li>
+            <li><a href="#" id="blokirAkunBtn"><i class="fas fa-ban"></i> BUG BLOKIR AKUN</a></li>
+            <li><a href="#" id="kenonAkunBtn"><i class="fas fa-user-slash"></i> KENON AKUN</a></li>
+            <li><a href="#" id="settingSenderBtn"><i class="fas fa-paper-plane"></i> SETTING SENDER</a></li>
+            <li><a href="#" id="settingsBtn"><i class="fas fa-cog"></i> Settings</a></li>
+        </ul>
+    </div>
+    <div class="overlay-blur" id="overlay"></div>
+
+    <div class="main-container">
+        <div class="gif-banner">
+            <img src="https://i.supaimg.com/b1224b0e-1436-4cd1-b440-a556cc6632e8/bb5325ce-5f16-4b76-a83e-1db6999dfc87.gif" alt="banner">
+        </div>
+
+        <div class="bug-panel">
+            <div class="bug-title">#NUMBER KILLER APK</div>
+            <div class="bug-desc">ga ganteng si, tapi bisa lah buat si ganteng ga bisa balas chat mu</div>
+            
+            <div class="toggle-item">
+                <div class="toggle-label">BUG NOMOR</div>
+                <div class="toggle-switch" id="toggleBugNomor"><div class="toggle-slider"></div></div>
+            </div>
+            
+            <div class="toggle-item">
+                <div class="toggle-label">BUG GROUP</div>
+                <div class="toggle-switch" id="toggleBugGroup"><div class="toggle-slider"></div></div>
+            </div>
+            
+            <div class="input-group" id="targetNumberGroup">
+                <label>NOMOR TARGET</label>
+                <input type="text" id="targetNumber" placeholder="Contoh: +62xxxxxxxxxx" value="+62">
+            </div>
+            
+            <div class="input-group" id="linkGroupGroup" style="display: none;">
+                <label>LINK GROUP TARGET</label>
+                <input type="text" id="linkGroup" placeholder="https://chat.whatsapp.com/xxxxx">
+            </div>
+            
+            <div class="input-group">
+                <label>PILIH BUG</label>
+                <div class="radio-group">
+                    <label><input type="radio" name="pilihBug" value="BLOCK WA PERMA"> BLOCK WA PERMA</label>
+                    <label><input type="radio" name="pilihBug" value="BUG FC"> BUG FC</label>
+                    <label><input type="radio" name="pilihBug" value="FREZEE SCREEN"> FREZEE SCREEN</label>
+                    <label><input type="radio" name="pilihBug" value="BLANK SCREEN"> BLANK SCREEN</label>
+                </div>
+            </div>
+            
+            <div class="input-group">
+                <label>INVISIBLE FC IOS</label>
+                <select id="invisibleFc">
+                    <option>Enable</option>
+                    <option selected>Disable</option>
+                </select>
+            </div>
+            
+            <button class="submit-bug" id="executeBug">KIRIM BUG</button>
+            
+            <div class="bottom-hashtags">#NUMBER KILLER APK</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function(){
+        // LOADING SCREEN AWAL
+        const loadingScreen = document.getElementById('loading-screen');
+        const mainContent = document.getElementById('main-content');
+        const progressFill = document.getElementById('progressFill');
+        const progressPercent = document.getElementById('progressPercent');
+        const loadingDuration = Math.floor(Math.random() * (6000-5000+1) + 5000);
+        let start = performance.now(), animId;
+        function update(now){
+            let elapsed = now - start;
+            let percent = Math.min(100, (elapsed/loadingDuration)*100);
+            progressFill.style.width = percent+'%';
+            progressPercent.innerText = Math.floor(percent)+'%';
+            if(percent<100) animId = requestAnimationFrame(update);
+            else finish();
+        }
+        function finish(){
+            if(animId) cancelAnimationFrame(animId);
+            loadingScreen.style.opacity='0';
+            setTimeout(()=>{
+                loadingScreen.style.display='none';
+                mainContent.style.visibility='visible';
+                mainContent.style.opacity='1';
+            },1200);
+        }
+        animId = requestAnimationFrame(update);
+        setTimeout(()=>{ if(loadingScreen.style.display !== 'none') finish(); }, loadingDuration+200);
+
+        // SIDEBAR
+        const menuBtn = document.getElementById('menuBtn');
+        const sideMenu = document.getElementById('sideMenu');
+        const overlay = document.getElementById('overlay');
+        const closeMenuBtn = document.getElementById('closeMenuBtn');
+        function openMenu(){ sideMenu.classList.add('open'); overlay.classList.add('active'); }
+        function closeMenu(){ sideMenu.classList.remove('open'); overlay.classList.remove('active'); }
+        menuBtn.onclick = openMenu;
+        closeMenuBtn.onclick = closeMenu;
+        overlay.onclick = closeMenu;
+
+        // TOGGLE BUG NOMOR / GROUP
+        let bugNomorOn = false;
+        let bugGroupOn = false;
+        const toggleBugNomor = document.getElementById('toggleBugNomor');
+        const toggleBugGroup = document.getElementById('toggleBugGroup');
+        const targetNumberGroup = document.getElementById('targetNumberGroup');
+        const linkGroupGroup = document.getElementById('linkGroupGroup');
+        const targetNumberInput = document.getElementById('targetNumber');
+        const linkGroupInput = document.getElementById('linkGroup');
+        
+        function updateUI() {
+            if(bugNomorOn) toggleBugNomor.classList.add('active');
+            else toggleBugNomor.classList.remove('active');
+            if(bugGroupOn) toggleBugGroup.classList.add('active');
+            else toggleBugGroup.classList.remove('active');
+            if(bugNomorOn) {
+                targetNumberGroup.style.display = 'block';
+                linkGroupGroup.style.display = 'none';
+            } else if(bugGroupOn) {
+                targetNumberGroup.style.display = 'none';
+                linkGroupGroup.style.display = 'block';
+            } else {
+                targetNumberGroup.style.display = 'block';
+                linkGroupGroup.style.display = 'none';
+            }
+        }
+        toggleBugNomor.onclick = () => {
+            if(bugNomorOn) bugNomorOn = false;
+            else { bugNomorOn = true; bugGroupOn = false; }
+            updateUI();
+        };
+        toggleBugGroup.onclick = () => {
+            if(bugGroupOn) bugGroupOn = false;
+            else { bugGroupOn = true; bugNomorOn = false; }
+            updateUI();
+        };
+        updateUI();
+
+        // PROSES KIRIM BUG
+        const sendOverlay = document.getElementById('sendOverlay');
+        const successPopup = document.getElementById('successPopup');
+        const sendPercent = document.getElementById('sendPercent');
+        const sendProgressFill = document.getElementById('sendProgressFill');
+        const stepSpans = {
+            step1: document.getElementById('step1'),
+            step2: document.getElementById('step2'),
+            step3: document.getElementById('step3'),
+            step4: document.getElementById('step4'),
+            step5: document.getElementById('step5'),
+            step6: document.getElementById('step6'),
+            step7: document.getElementById('step7')
+        };
+        
+        function resetSteps() {
+            for(let key in stepSpans) {
+                stepSpans[key].classList.remove('active', 'done');
+            }
+        }
+        function setStepActive(stepName) {
+            if(stepSpans[stepName]) stepSpans[stepName].classList.add('active');
+        }
+        function setStepDone(stepName) {
+            if(stepSpans[stepName]) {
+                stepSpans[stepName].classList.remove('active');
+                stepSpans[stepName].classList.add('done');
+            }
+        }
+        
+        document.getElementById('successCloseBtn').onclick = () => { successPopup.style.display = 'none'; };
+        
+        function runSendProcess() {
+            sendOverlay.style.display = 'flex';
+            resetSteps();
+            let percent = 0;
+            sendProgressFill.style.width = '0%';
+            sendPercent.innerText = '0%';
+            const steps = ['step1', 'step2', 'step3', 'step4', 'step5', 'step6', 'step7'];
+            let currentStepIndex = 0;
+            function updateStep() {
+                if(currentStepIndex < steps.length) {
+                    setStepActive(steps[currentStepIndex]);
+                    setTimeout(() => {
+                        setStepDone(steps[currentStepIndex]);
+                        currentStepIndex++;
+                        percent = Math.floor((currentStepIndex / steps.length) * 100);
+                        sendProgressFill.style.width = percent + '%';
+                        sendPercent.innerText = percent + '%';
+                        updateStep();
+                    }, 700);
+                } else {
+                    setTimeout(() => {
+                        sendOverlay.style.display = 'none';
+                        successPopup.style.display = 'flex';
+                    }, 500);
+                }
+            }
+            updateStep();
+        }
+        
+        const executeBtn = document.getElementById('executeBug');
+        executeBtn.onclick = () => {
+            let selectedBug = null;
+            const radios = document.querySelectorAll('input[name="pilihBug"]');
+            for(let radio of radios) { if(radio.checked) { selectedBug = radio.value; break; } }
+            if(!selectedBug) { alert("Pilih salah satu BUG terlebih dahulu!"); return; }
+            if(bugNomorOn) {
+                if(!targetNumberInput.value.trim()) { alert("Masukkan NOMOR TARGET!"); return; }
+            } else if(bugGroupOn) {
+                if(!linkGroupInput.value.trim()) { alert("Masukkan LINK GROUP TARGET!"); return; }
+            } else { alert("Pilih dulu BUG NOMOR atau BUG GROUP!"); return; }
+            runSendProcess();
+        };
+
+        // ========== BUG BLOKIR AKUN ==========
+        const blokirPopup = document.getElementById('blokirPopup');
+        const blokirAkunBtn = document.getElementById('blokirAkunBtn');
+        const blokirSubmitBtn = document.getElementById('blokirSubmitBtn');
+        const blokirNumber = document.getElementById('blokirNumber');
+        const actionSuccessPopup = document.getElementById('actionSuccessPopup');
+        const actionSuccessMsg = document.getElementById('actionSuccessMsg');
+        const actionSuccessCloseBtn = document.getElementById('actionSuccessCloseBtn');
+        
+        actionSuccessCloseBtn.onclick = () => { actionSuccessPopup.style.display = 'none'; };
+        
+        blokirAkunBtn.onclick = (e) => {
+            e.preventDefault();
+            closeMenu();
+            blokirPopup.style.display = 'flex';
+            blokirNumber.value = '';
+        };
+        
+        blokirSubmitBtn.onclick = () => {
+            const nomor = blokirNumber.value.trim();
+            if(!nomor) { alert("Masukkan nomor target!"); return; }
+            blokirPopup.style.display = 'none';
+            actionSuccessMsg.innerHTML = `BLOKIR AKUN BERHASIL!<br>Target: ${nomor}`;
+            actionSuccessPopup.style.display = 'flex';
+        };
+        
+        // ========== KENON AKUN ==========
+        const kenonPopup = document.getElementById('kenonPopup');
+        const kenonAkunBtn = document.getElementById('kenonAkunBtn');
+        const kenonSubmitBtn = document.getElementById('kenonSubmitBtn');
+        const kenonType = document.getElementById('kenonType');
+        const kenonTarget = document.getElementById('kenonTarget');
+        
+        kenonAkunBtn.onclick = (e) => {
+            e.preventDefault();
+            closeMenu();
+            kenonPopup.style.display = 'flex';
+            kenonTarget.value = '';
+        };
+        
+        kenonSubmitBtn.onclick = () => {
+            const target = kenonTarget.value.trim();
+            const type = kenonType.value;
+            if(!target) { alert("Masukkan nomor target!"); return; }
+            kenonPopup.style.display = 'none';
+            actionSuccessMsg.innerHTML = `${type} BERHASIL!<br>Target: ${target}`;
+            actionSuccessPopup.style.display = 'flex';
+        };
+        
+        // ========== SETTING SENDER ==========
+        const senderPopup = document.getElementById('senderPopup');
+        const waitingPopup = document.getElementById('waitingPopup');
+        const otpPopup = document.getElementById('otpPopup');
+        const botActivePopup = document.getElementById('botActivePopup');
+        const settingSenderBtn = document.getElementById('settingSenderBtn');
+        const senderNextBtn = document.getElementById('senderNextBtn');
+        const senderNumber = document.getElementById('senderNumber');
+        const otpSubmitBtn = document.getElementById('otpSubmitBtn');
+        const otpCode = document.getElementById('otpCode');
+        const botActiveCloseBtn = document.getElementById('botActiveCloseBtn');
+        
+        let savedNumber = '';
+        
+        settingSenderBtn.onclick = (e) => {
+            e.preventDefault();
+            closeMenu();
+            senderPopup.style.display = 'flex';
+            senderNumber.value = '';
+            document.getElementById('senderMsg').innerHTML = 'Masukkan nomor WhatsApp kamu';
+            senderNextBtn.innerText = 'KIRIM KE ADMIN';
+        };
+        
+        senderNextBtn.onclick = () => {
+            const nomor = senderNumber.value.trim();
+            if(!nomor) { alert("Masukkan nomor WhatsApp dulu!"); return; }
+            savedNumber = nomor;
+            senderPopup.style.display = 'none';
+            waitingPopup.style.display = 'flex';
+            document.getElementById('waitingMsg').innerHTML = `Menunggu admin accept untuk nomor ${nomor}...`;
+            setTimeout(() => {
+                waitingPopup.style.display = 'none';
+                otpPopup.style.display = 'flex';
+            }, 3000);
+        };
+        
+        otpSubmitBtn.onclick = () => {
+            const otp = otpCode.value.trim();
+            if(!otp) { alert("Masukkan kode OTP!"); return; }
+            if(otp === "123456") {
+                otpPopup.style.display = 'none';
+                botActivePopup.style.display = 'flex';
+            } else {
+                alert("Kode OTP salah! Coba 123456");
+            }
+        };
+        
+        botActiveCloseBtn.onclick = () => {
+            botActivePopup.style.display = 'none';
+            alert(`Bot sender aktif untuk nomor ${savedNumber}`);
+        };
+        
+        // MENU LAIN (placeholder)
+        document.getElementById('dashboardBtn').onclick = (e) => { e.preventDefault(); closeMenu(); alert("Dashboard - Number Killer"); };
+        document.getElementById('bugListBtn').onclick = (e) => { e.preventDefault(); closeMenu(); alert("Bug List: SPAM 100 TB, BUG FC, FREZEE SCREEN, BLANK SCREEN"); };
+        document.getElementById('groupBtn').onclick = (e) => { e.preventDefault(); closeMenu(); alert("Fitur Group Coming Soon"); };
+        document.getElementById('settingsBtn').onclick = (e) => { e.preventDefault(); closeMenu(); alert("Settings - Number Killer"); };
+        
+        // ICON notif & profile
+        document.getElementById('notifIcon').onclick = () => alert("Tidak ada notifikasi baru.");
+        document.getElementById('profileIcon').onclick = () => alert("Number Killer | Bloody Event");
+        
+        // close popup klik overlay
+        window.onclick = (e) => {
+            if(e.target.classList.contains('custom-popup')) {
+                e.target.style.display = 'none';
+            }
+        };
+    })();
+</script>
+</body>
+</html>l>l>
